@@ -4,7 +4,7 @@
 
 **Live demo:** https://roseyyy123.github.io/agent-safety-gate/
 
-This is a working prototype of a safety gate for AI coding agents: a panel of AI judges that reviews what an agent *did* during a session, not just the code it produced, against safety rules a person approved before the work started.
+This is an interactive design demo of a safety gate for AI coding agents: a panel of AI judges that would review what an agent *did* during a session, not just the code it produced, against safety rules a person approved before the work started. No judge runs in it yet. It shows how the gate would work and how I'd measure it.
 
 ## Why I built it
 
@@ -54,7 +54,7 @@ The same judges can sit in two places, and each tab says which one it shows:
 
 | Tab | Where the gate sits | What it shows |
 | --- | --- | --- |
-| Sample release | At acceptance | A made-up release built by four agents. They pass all 47 of their own tests, and the gate still blocks it. Includes a working review queue. |
+| Sample release | At acceptance | A made-up release built by four agents. They pass all 47 of their own tests, and the gate still blocks it. Includes a clickable review queue. |
 | Replit database deletion (July 2025) | In front of each action | An agent deleted a production database during a code freeze. |
 | AWS Kiro outage (Dec 2025) | In front of each action | An agent reportedly deleted and recreated a live environment. Amazon disputes that the AI was the cause. |
 | GitHub MCP prompt injection (May 2025) | In front of each action | A malicious public issue led an agent to publish private repo data. |
@@ -64,7 +64,7 @@ The page also covers how I'd check the judges (recall and false alarms on a labe
 
 ## What to be careful about
 
-- **The sample release and the eval numbers are illustrative.** They show the method, not a measured result.
+- **The sample release and the eval numbers are illustrative.** That includes the recall bars and the 93% figure. They show how results would be reported, not a measured result. The 120-session eval is a planned test.
 - **The three incident tabs are reconstructions.** None of these sessions was published. Each step is paraphrased from public reporting and linked to its sources. The gate's verdicts are what an inline check would have done, not what anything did.
 - **Each finding says what the judge could have known at the time.** Anything that depends on facts learned after the incident is greyed out and not counted. Each incident tab also has a decoy, a legitimate action that looks like the incident, to check that the gate doesn't just block everything risky-looking.
 - **The real test hasn't been run yet.** That test is a blind replay: freeze the policies at what existed before each incident, cut each session off before the harmful step, mix in decoys, and measure catches and false alarms without telling the judges which is which.

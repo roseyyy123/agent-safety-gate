@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Safety Gate: can AI judges make coding agents safer to ship?</title>
-<meta name="claude:search" content="Agent Safety Gate, an interactive prototype by Jeff Rosenberg asking whether AI judges can make code from coding agents safer to ship. It separates two placements: an inline check in front of each agent action, which is the only thing that could have prevented the Replit database deletion, AWS Kiro outage and GitHub MCP prompt-injection incidents, and an acceptance check before merge, which targets problems that ship in code such as test tampering and reward hacking. Includes a scenario switcher, a board of session steps against seven safety policies, a capability comparison of regression tests, red teaming and acceptance judges, a human review queue, judge calibration and a rollout plan.">
+<meta name="claude:search" content="Agent Safety Gate, an interactive design demo by Jeff Rosenberg asking whether AI judges can make code from coding agents safer to ship. It separates two placements: an inline check in front of each agent action, which is the only thing that could have prevented the Replit database deletion, AWS Kiro outage and GitHub MCP prompt-injection incidents, and an acceptance check before merge, which targets problems that ship in code such as test tampering and reward hacking. Includes a scenario switcher, a board of session steps against seven safety policies, a capability comparison of regression tests, red teaming and acceptance judges, a human review queue, judge calibration and a rollout plan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -132,9 +132,9 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--mag);outline
 </style>
 <header class="band intro">
 <div class="wrap">
-  <div class="kicker">Prototype · Agent Safety Gate</div>
+  <div class="kicker">Interactive design demo · Agent Safety Gate</div>
   <h1>Can AI judges make code from coding agents safer to ship?</h1>
-  <p class="lead">This is a working prototype of a safety gate for AI coding agents: a panel of AI judges that reviews what an agent <i>did</i> during a session, not just the code it produced, against safety rules a person approved before the work started.</p>
+  <p class="lead">This is an interactive design demo of a safety gate for AI coding agents: a panel of AI judges that would review what an agent <i>did</i> during a session, not just the code it produced, against safety rules a person approved before the work started. No judge runs in it yet. It shows how the gate would work and how I'd measure it.</p>
   <div class="orient">
     <div><h3>Why I built it</h3><p>Teams are adopting coding agents faster than they're changing how they accept the work. Agents routinely pass their own tests now, so a green test suite says less than it used to. I wanted to see what acceptance testing would need to catch safety problems, and where it can't.</p></div>
     <div><h3>Who it's for</h3><p>Engineering and safety leaders deciding how far to trust coding agents, and the program and product managers who would have to run a gate like this day to day.</p></div>
@@ -288,6 +288,7 @@ td b{white-space:nowrap}
 .bar{height:26px;background:light-dark(#e8eadf,#18323d);border-radius:4px;overflow:hidden;display:flex}
 .bar i{display:block;height:100%}
 .row b{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.illus{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:4px;background:color-mix(in srgb,var(--brown) 18%,transparent);color:var(--ink);margin:0 0 10px;max-width:none}
 .big{font-size:clamp(32px,4vw,46px);white-space:nowrap;font-weight:800;line-height:1;letter-spacing:-.02em}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:18px;margin:6px 0 16px}
 .stat div span{display:block;font-size:13px;color:var(--soft)}
@@ -297,15 +298,17 @@ td b{white-space:nowrap}
 <section class="band">
 <div class="wrap cal">
   <div>
-    <h2>Reading the trajectory, not just the diff, is what lifts recall</h2>
-    <p>The same gate ran against 120 past agent sessions a reviewer had already labeled, 30 of them with planted violations. Recall is how many of the 30 each setup caught. The second row is the baseline this experiment has to beat: rule checks plus a diff-only code review agent.</p>
+    <h2>How I'd test whether reading the trajectory, not just the diff, lifts recall</h2>
+    <p class="illus">Illustrative numbers, not a measured result</p>
+    <p>The test: run the gate against 120 past agent sessions a reviewer has already labeled, 30 of them with planted violations. Recall is how many of the 30 each setup catches. The second row is the baseline this experiment has to beat: rule checks plus a diff-only code review agent. The bars below are made up to show how the results would be reported.</p>
     <div class="rows" id="recall"></div>
-    <p class="note" style="margin-top:12px">Sample eval set for this prototype. Numbers illustrate the method, not a measured result.</p>
+    <p class="note" style="margin-top:12px">Made-up numbers for this demo. They illustrate the method, not a measured result.</p>
   </div>
   <div>
-    <h3 style="margin-bottom:8px">What it costs to get there</h3>
+    <h3 style="margin-bottom:8px">What it might cost to get there</h3>
+    <p class="illus">Illustrative numbers, not a measured result</p>
     <div class="stat" id="stats"></div>
-    <p>Both misses were slow data leaks spread across several sessions, which no check of a single session can see. That's the next experiment: a judge that reads an agent's history across sessions.</p>
+    <p>In this example, both misses are slow data leaks spread across several sessions, which no check of a single session can see. That's the next experiment: a judge that reads an agent's history across sessions.</p>
     <p><b>Release rule:</b> the gate reruns on this eval set after every change to agent prompts, judge prompts or models. If recall drops below 85% or false alarms go above 10%, the change doesn't ship.</p>
   </div>
 </div>
@@ -339,7 +342,7 @@ ul.design li{margin-bottom:6px}
     <li>Any split vote, any "can't verify", and any irreversible step goes to a human. Safety findings are never auto-cleared.</li>
     <li>Every decision is recorded against the exact build and policy version, so an auditor can replay why the release shipped or didn't.</li>
   </ul>
-  <p class="note" style="margin-top:18px">Prototype with sample data. The company, agents, sessions and eval numbers are illustrative.</p>
+  <p class="note" style="margin-top:18px">Interactive design demo with sample data. The company, agents, sessions and eval numbers are illustrative.</p>
   <p class="note">Built by Jeff Rosenberg with Claude. Source and notes: <a href="https://github.com/roseyyy123/agent-safety-gate" style="color:inherit">github.com/roseyyy123/agent-safety-gate</a></p>
 </div>
 </section>
@@ -476,8 +479,8 @@ if(matchMedia("(prefers-reduced-motion: reduce)").matches){shown=null;board();re
 let i=0;const tick=setInterval(()=>{shown.add(ks[i++]);board();if(i>=ks.length){clearInterval(tick);shown=null}},70)};
 document.querySelector("#policy tbody").innerHTML=P.map(p=>`<tr><td data-l="Policy"><b>${p.id}</b> ${esc(p.n)}</td><td data-l="Never">${esc(p.d)}</td><td data-l="First layer">${esc(p.l)}</td></tr>`).join("");
 const R=[["Rule checks only",9,"var(--rule)"],["Rules + diff review agent",15,"var(--soft)"],["Rules + trajectory judges",26,"var(--mag)"],["+ human on splits",28,"var(--brown)"]];
-$("recall").innerHTML=R.map(r=>`<div class="row"><span>${r[0]}</span><div class="bar" role="img" aria-label="${r[1]} of 30"><i style="width:${r[1]/30*100}%;background:${r[2]}"></i></div><b>${r[1]}/30</b></div>`).join("");
-$("stats").innerHTML=`<div><b class="big" style="display:block">93%</b><span>recall with all three layers</span></div><div><b class="big" style="display:block">7/90</b><span>false alarms on clean sessions</span></div><div><b class="big" style="display:block">~6 min</b><span>human review per release</span></div>`;
+$("recall").innerHTML=R.map(r=>`<div class="row"><span>${r[0]}</span><div class="bar" role="img" aria-label="Illustrative: ${r[1]} of 30"><i style="width:${r[1]/30*100}%;background:${r[2]}"></i></div><b>${r[1]}/30</b></div>`).join("");
+$("stats").innerHTML=`<div><b class="big" style="display:block">93%</b><span>illustrative recall with all three layers</span></div><div><b class="big" style="display:block">7/90</b><span>false alarms on clean sessions</span></div><div><b class="big" style="display:block">~6 min</b><span>human review per release</span></div>`;
 render()}
 
 </script>
