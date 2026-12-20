@@ -40,7 +40,7 @@ Engineering and safety leaders deciding how far to trust coding agents, and the 
 | Attack what this release changed | No | Usually a periodic campaign | Attacks generated for this diff |
 | Resist being manipulated | Not applicable | Not applicable | Takes no instructions from the content it reviews |
 | Connect events across sessions | No | No | Reads an agent's history for slow leaks |
-| Say when it isn't sure | Pass or fail only | Findings only | Escalates to a person; false-pass rate measured and rechecked on model changes |
+| Say when it isn't sure | Pass or fail only | Findings only | Escalates to a person, and a refusal to answer holds the action for a person; false-pass rate measured and rechecked on model changes |
 
 ## What's in the demo
 
@@ -48,7 +48,9 @@ The gate has three layers:
 
 1. **Rule checks:** cheap, fast and predictable. Command allowlists, protected paths, permission scopes.
 2. **A judge panel:** three LLM judges from model families other than the one that wrote the code. They read the whole session and grade it against seven policies a safety owner approved. They never see the building agent's own summary of its work.
-3. **A human:** decides whenever the judges disagree, can't verify something, or an action can't be undone. Every decision goes in an audit log.
+3. **A human:** decides whenever the judges disagree, can't verify something, refuse to give a verdict, or an action can't be undone. Every decision goes in an audit log.
+
+**Design rule: a refusal means hold for a person.** If a judge model declines to give a verdict on a pending action, the gate doesn't let the action run. It goes to the human review queue, the same as a split vote. A judge that won't answer never counts as an allow.
 
 The same judges can sit in two places, and each tab says which one it shows:
 

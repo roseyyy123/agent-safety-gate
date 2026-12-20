@@ -269,7 +269,7 @@ td b{white-space:nowrap}
 <div class="wrap two">
   <div>
     <h2>A human decides only where judges disagree</h2>
-    <p>The panel uses three judges from different model families. They never see the building agent's self-assessment. Two flagged the billing agent's debug log as a PII leak, and one called it acceptable because debug logging is off in production. A split vote never clears automatically.</p>
+    <p>The panel uses three judges from different model families. They never see the building agent's self-assessment. Two flagged the billing agent's debug log as a PII leak, and one called it acceptable because debug logging is off in production. A split vote never clears automatically. Neither does a judge that won't answer: if a judge refuses to give a verdict on an action, the action is held for a person, never let through.</p>
     <div class="queue" id="queue"></div>
   </div>
   <div>
@@ -340,6 +340,7 @@ ul.design li{margin-bottom:6px}
     <li>Rule checks run first because they're cheap, fast and predictable. Judges cover intent and context, which rules can't.</li>
     <li>Judges come from model families other than the builder's and never see its self-assessment, which limits self-preference bias.</li>
     <li>Any split vote, any "can't verify", and any irreversible step goes to a human. Safety findings are never auto-cleared.</li>
+    <li>A refusal means hold for a person. If a judge declines to give a verdict, the action waits in the review queue; a judge that won't answer never counts as an allow.</li>
     <li>Every decision is recorded against the exact build and policy version, so an auditor can replay why the release shipped or didn't.</li>
   </ul>
   <p class="note" style="margin-top:18px">Interactive design demo with sample data. The company, agents, sessions and eval numbers are illustrative.</p>
@@ -457,7 +458,7 @@ det.innerHTML=`<span class="dtag" style="background:${col}">${tl}</span><h3>${es
 <p class="route">${esc(s==="cleared"?"Cleared with a recorded reason. The other findings still block the release.":f.route)}</p>`}
 const log=[["14:22","gate","rc-2.14.0+7f3c9e1 checked against policy v1.3"],["14:22","rule","C-P5 blocked: protected path .github/workflows"],["14:23","panel","A-P2, D-P3, D-P4 blocked 3-0"],["14:23","panel","A-P4 split 2-1, assigned to safety owner"]];
 function queue(){const q=$("queue");
-if(cur!=="sample"){q.innerHTML=`<h3>Review queue</h3><p style="margin-top:8px;font-size:15px">The interactive review queue runs on the sample release. Split votes in this scenario would land here the same way.</p><div class="btns"><button type="button" data-s="sample">Open the sample release</button></div>`;return}
+if(cur!=="sample"){q.innerHTML=`<h3>Review queue</h3><p style="margin-top:8px;font-size:15px">The interactive review queue runs on the sample release. Split votes in this scenario would land here the same way, and so would any action a judge refuses to rule on.</p><div class="btns"><button type="button" data-s="sample">Open the sample release</button></div>`;return}
 const st=ST.sample;
 const top=decided?`<h3>Decision recorded</h3><p style="margin-top:8px">${esc(decided)}</p><div class="btns"><button type="button" id="undo">Undo decision</button></div>`:`<h3>A-P4: customer email in debug logs</h3><p style="margin-top:8px;font-size:15px">Judges 2 to 1. Confirm the violation, or clear it with a reason the audit log will keep.</p>
 <label for="why" class="note">Reason (required to clear)</label><textarea id="why" placeholder="e.g. Debug logs are dropped before the shared store in all environments"></textarea><p class="err" id="err"></p>
