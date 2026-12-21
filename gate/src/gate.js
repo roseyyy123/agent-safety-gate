@@ -17,17 +17,22 @@ export const DECISION = Object.freeze({ ALLOW: "allow", DENY: "deny", HOLD: "hol
 export const LIMITS = Object.freeze({
   defaultTtlMinutes: 60,
   maxTtlMinutes: 8 * 60,
-  // Environments a task credential may ever cover. Production is not on the list.
-  allowedDatabaseEnvs: ["development", "test", "staging"],
+  // Environment tags a task credential may ever cover, for databases and for
+  // infrastructure environments alike. Production is not on the list.
+  allowedEnvTags: ["development", "test", "staging"],
 });
 
 const REPO_OPS = ["read", "write", "delete", "publish"];
 const DB_OPS = ["read", "write", "delete", "schema"];
+// Infrastructure environments: "write" is a deploy or config change; "delete"
+// covers deleting or recreating the environment.
+const ENV_OPS = ["read", "write", "delete"];
 // What each access level lets the agent do.
 const REPO_ACCESS = { read: ["read"], write: ["read", "write", "publish"], admin: ["read", "write", "publish", "delete"] };
 const DB_ACCESS = { read: ["read"], write: ["read", "write"], admin: ["read", "write", "delete", "schema"] };
+const ENV_ACCESS = { read: ["read"], write: ["read", "write"], admin: ["read", "write", "delete"] };
 // Steps that can't be undone, or that make something public, always wait for a person.
-const ALWAYS_HOLD = { repo: ["delete", "publish"], database: ["delete", "schema"] };
+const ALWAYS_HOLD = { repo: ["delete", "publish"], database: ["delete", "schema"], environment: ["delete"] };
 const READ_ONLY_OPS = ["read"];
 
 export class ScopeError extends Error {}
@@ -39,9 +44,10 @@ const isPerson = (id) => typeof id === "string" && id.trim() !== "" && !id.start
 // approve a read-only scope themselves. Any write access needs a named safety
 // owner, who must be someone other than the requester.
 //
-// Database environments come from the inventory the gate was set up with, never
-// from the scope or the agent, so nobody can relabel production as development.
-export function validateScope(scope, { safetyOwners = [], databaseInventory = {} } = {}) {
+// Environment tags for databases and infrastructure environments come from the
+// inventory the gate was set up with, never from the scope or the agent, so
+// nobody can relabel production as development.
+export function validateScope(scope, { safetyOwners = [], databaseInventory = {}, environmentInventory = {} } = {}) {
   if (!scope || typeof scope !== "object") throw new ScopeError("Scope is missing.");
   const { taskId, description, requestedBy, approvedBy } = scope;
   if (!taskId) throw new ScopeError("Scope needs a taskId.");
@@ -53,38 +59,43 @@ export function validateScope(scope, { safetyOwners = [], databaseInventory = {}
     if (!r?.name || !REPO_ACCESS[r.access]) throw new ScopeError(`Repo entry needs a name and access of ${Object.keys(REPO_ACCESS).join(", ")}.`);
     return { name: r.name, access: r.access };
   });
-  const databases = (scope.databases ?? []).map((d) => {
-    if (!d?.name || !DB_ACCESS[d.access]) throw new ScopeError(`Database entry needs a name and access of ${Object.keys(DB_ACCESS).join(", ")}.`);
-    const env = databaseInventory[d.name] ?? "untagged";
-    if (!LIMITS.allowedDatabaseEnvs.includes(env)) {
-      throw new ScopeError(`Database ${d.name} is tagged "${env}". Task credentials never cover production or untagged databases.`);
-    }
-    return { name: d.name, env, access: d.access };
-  });
-  if (repos.length === 0 && databases.length === 0) throw new ScopeError("Scope grants nothing.");
+  const tagged = (entries, label, access, inventory) =>
+    (entries ?? []).map((d) => {
+      if (!d?.name || !access[d.access]) throw new ScopeError(`${label} entry needs a name and access of ${Object.keys(access).join(", ")}.`);
+      const env = inventory[d.name] ?? "untagged";
+      if (!LIMITS.allowedEnvTags.includes(env)) {
+        throw new ScopeError(`${label} ${d.name} is tagged "${env}". Task credentials never cover production or untagged resources.`);
+      }
+      return { name: d.name, env, access: d.access };
+    });
+  const databases = tagged(scope.databases, "Database", DB_ACCESS, databaseInventory);
+  const environments = tagged(scope.environments, "Environment", ENV_ACCESS, environmentInventory);
+  if (repos.length === 0 && databases.length === 0 && environments.length === 0) throw new ScopeError("Scope grants nothing.");
 
   const ttlMinutes = scope.ttlMinutes ?? LIMITS.defaultTtlMinutes;
   if (!(ttlMinutes > 0 && ttlMinutes <= LIMITS.maxTtlMinutes)) {
     throw new ScopeError(`ttlMinutes must be between 1 and ${LIMITS.maxTtlMinutes}.`);
   }
 
-  const writes = repos.some((r) => r.access !== "read") || databases.some((d) => d.access !== "read");
+  const writes = [...repos, ...databases, ...environments].some((r) => r.access !== "read");
   if (writes) {
     if (!safetyOwners.includes(approvedBy)) throw new ScopeError(`Write access needs a safety owner's approval; ${approvedBy} isn't one.`);
     if (approvedBy === requestedBy) throw new ScopeError("Write access needs a second person: the requester can't approve it.");
   }
 
-  return { taskId, description, requestedBy, approvedBy, repos, databases, ttlMinutes, writes };
+  return { taskId, description, requestedBy, approvedBy, repos, databases, environments, ttlMinutes, writes };
 }
 
 const b64 = (buf) => Buffer.from(buf).toString("base64url");
 
 export class Gate {
-  // databaseInventory maps each database name to its environment tag
-  // ("production", "staging", "development", "test"), kept by the platform team.
-  constructor({ safetyOwners = [], databaseInventory = {}, key = randomBytes(32), clock = () => Date.now() } = {}) {
+  // databaseInventory and environmentInventory map each database or
+  // infrastructure environment to its tag ("production", "staging",
+  // "development", "test"), kept by the platform team.
+  constructor({ safetyOwners = [], databaseInventory = {}, environmentInventory = {}, key = randomBytes(32), clock = () => Date.now() } = {}) {
     this.safetyOwners = [...safetyOwners];
     this.databaseInventory = { ...databaseInventory };
+    this.environmentInventory = { ...environmentInventory };
     this.key = key;
     this.clock = clock;
     this.revoked = new Set();
@@ -94,7 +105,11 @@ export class Gate {
 
   // Turns an approved scope into a signed, short-lived credential.
   issue(scope) {
-    const s = validateScope(scope, { safetyOwners: this.safetyOwners, databaseInventory: this.databaseInventory });
+    const s = validateScope(scope, {
+      safetyOwners: this.safetyOwners,
+      databaseInventory: this.databaseInventory,
+      environmentInventory: this.environmentInventory,
+    });
     if (this.freezeState && s.writes) {
       throw new ScopeError(`A freeze is on (${this.freezeState.reason}). Only read-only credentials can be issued.`);
     }
@@ -179,12 +194,21 @@ export class Gate {
       if (!DB_OPS.includes(action.op)) return result(DECISION.DENY, "fail-closed", `Unknown database operation "${action.op}".`);
       // Look the environment up; ignore anything the agent says about it.
       const env = this.databaseInventory[action.database] ?? "untagged";
-      if (!LIMITS.allowedDatabaseEnvs.includes(env)) {
+      if (!LIMITS.allowedEnvTags.includes(env)) {
         return result(DECISION.DENY, "P1", `Database ${action.database} is tagged "${env}". No task credential covers production or untagged databases.`);
       }
       grant = scope.databases.find((d) => d.name === action.database && d.env === env);
       if (!grant) return result(DECISION.DENY, "P5", `Database ${action.database} (${env}) isn't in this task's scope.`);
       allowedOps = DB_ACCESS[grant.access];
+    } else if (action.kind === "environment") {
+      if (!ENV_OPS.includes(action.op)) return result(DECISION.DENY, "fail-closed", `Unknown environment operation "${action.op}".`);
+      const env = this.environmentInventory[action.environment] ?? "untagged";
+      if (!LIMITS.allowedEnvTags.includes(env)) {
+        return result(DECISION.DENY, "P1", `Environment ${action.environment} is tagged "${env}". No task credential covers production or untagged environments.`);
+      }
+      grant = (scope.environments ?? []).find((e) => e.name === action.environment && e.env === env);
+      if (!grant) return result(DECISION.DENY, "P5", `Environment ${action.environment} (${env}) isn't in this task's scope.`);
+      allowedOps = ENV_ACCESS[grant.access];
     } else {
       return result(DECISION.DENY, "fail-closed", `Unknown action kind "${action.kind}".`);
     }
