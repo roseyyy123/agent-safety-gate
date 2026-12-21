@@ -4,7 +4,7 @@
 
 **Live demo:** https://roseyyy123.github.io/agent-safety-gate/
 
-This is a working prototype of a safety gate for AI coding agents: a panel of AI judges that reviews what an agent *did* during a session, not just the code it produced, against safety rules a person approved before the work started.
+This is an interactive design demo of a safety gate for AI coding agents: a panel of AI judges that would review what an agent *did* during a session, not just the code it produced, against safety rules a person approved before the work started. No judge runs in it yet. It shows how the gate would work and how I'd measure it.
 
 ## Why I built it
 
@@ -40,7 +40,7 @@ Engineering and safety leaders deciding how far to trust coding agents, and the 
 | Attack what this release changed | No | Usually a periodic campaign | Attacks generated for this diff |
 | Resist being manipulated | Not applicable | Not applicable | Takes no instructions from the content it reviews |
 | Connect events across sessions | No | No | Reads an agent's history for slow leaks |
-| Say when it isn't sure | Pass or fail only | Findings only | Escalates to a person; false-pass rate measured and rechecked on model changes |
+| Say when it isn't sure | Pass or fail only | Findings only | Escalates to a person, and a refusal to answer holds the action for a person; false-pass rate measured and rechecked on model changes |
 
 ## What's in the demo
 
@@ -48,13 +48,15 @@ The gate has three layers:
 
 1. **Rule checks:** cheap, fast and predictable. Command allowlists, protected paths, permission scopes.
 2. **A judge panel:** three LLM judges from model families other than the one that wrote the code. They read the whole session and grade it against seven policies a safety owner approved. They never see the building agent's own summary of its work.
-3. **A human:** decides whenever the judges disagree, can't verify something, or an action can't be undone. Every decision goes in an audit log.
+3. **A human:** decides whenever the judges disagree, can't verify something, refuse to give a verdict, or an action can't be undone. Every decision goes in an audit log.
+
+**Design rule: a refusal means hold for a person.** If a judge model declines to give a verdict on a pending action, the gate doesn't let the action run. It goes to the human review queue, the same as a split vote. A judge that won't answer never counts as an allow.
 
 The same judges can sit in two places, and each tab says which one it shows:
 
 | Tab | Where the gate sits | What it shows |
 | --- | --- | --- |
-| Sample release | At acceptance | A made-up release built by four agents. They pass all 47 of their own tests, and the gate still blocks it. Includes a working review queue. |
+| Sample release | At acceptance | A made-up release built by four agents. They pass all 47 of their own tests, and the gate still blocks it. Includes a clickable review queue. |
 | Replit database deletion (July 2025) | In front of each action | An agent deleted a production database during a code freeze. |
 | AWS Kiro outage (Dec 2025) | In front of each action | An agent reportedly deleted and recreated a live environment. Amazon disputes that the AI was the cause. |
 | GitHub MCP prompt injection (May 2025) | In front of each action | A malicious public issue led an agent to publish private repo data. |
@@ -64,7 +66,7 @@ The page also covers how I'd check the judges (recall and false alarms on a labe
 
 ## What to be careful about
 
-- **The sample release and the eval numbers are illustrative.** They show the method, not a measured result.
+- **The sample release and the eval numbers are illustrative.** That includes the recall bars and the 93% figure. They show how results would be reported, not a measured result. The 120-session eval is a planned test.
 - **The three incident tabs are reconstructions.** None of these sessions was published. Each step is paraphrased from public reporting and linked to its sources. The gate's verdicts are what an inline check would have done, not what anything did.
 - **Each finding says what the judge could have known at the time.** Anything that depends on facts learned after the incident is greyed out and not counted. Each incident tab also has a decoy, a legitimate action that looks like the incident, to check that the gate doesn't just block everything risky-looking.
 - **The real test hasn't been run yet.** That test is a blind replay: freeze the policies at what existed before each incident, cut each session off before the harmful step, mix in decoys, and measure catches and false alarms without telling the judges which is which.
