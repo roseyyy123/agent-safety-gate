@@ -1,0 +1,11 @@
+{
+  "name": "agent-safety-gate-credential",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Task-scoped credential and action gateway for the Agent Safety Gate. No dependencies.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test"
+  }
+}
